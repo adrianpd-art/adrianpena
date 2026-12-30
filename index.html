@@ -1,0 +1,93 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>ADRIANPEÑA</title>
+<meta name="description" content="ADRIANPEÑA. A night ride.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#04080a">
+<meta property="og:title" content="ADRIANPEÑA">
+<meta property="og:description" content="A night ride.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://adrianpena.com/">
+<meta property="og:image" content="https://adrianpena.com/share.jpg">
+<link rel="icon" href="icon.png">
+<link rel="preload" as="image" href="first.jpg">
+<style>
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:#04080a;color:#eaf6f8;overflow:hidden;font:600 15px/1.3 "Bahnschrift","DIN Alternate","Helvetica Neue",Arial,sans-serif;-webkit-tap-highlight-color:transparent}
+#far,#ride{position:fixed;inset:0;width:100%;height:100%;height:100dvh;object-fit:cover}
+#far{filter:blur(38px) brightness(.55) saturate(1.2);transform:scale(1.12);display:none}
+#sound{position:fixed;inset:0;width:100%;height:100%;border:0;background:none;color:inherit;font:inherit;cursor:pointer;padding:0}
+#sound span{position:absolute;right:16px;bottom:16px;display:flex;align-items:center;gap:9px;padding:11px 15px;border-radius:99px;background:#04080ab0;transition:opacity .6s}
+#sound i{display:flex;align-items:flex-end;gap:2.5px;height:14px}
+#sound b{width:3px;height:4px;background:#ffd21f;border-radius:1px}
+.on #sound b{animation:bar .46s ease-in-out infinite alternate}
+.on #sound b:nth-child(2){animation-duration:.31s}.on #sound b:nth-child(3){animation-duration:.62s}
+.on.quiet #sound span{opacity:0}
+#sound:focus-visible span{outline:2px solid #ffd21f;outline-offset:3px}
+#who{position:fixed;left:16px;bottom:26px;font-size:13px;color:#eaf6f8a0;text-decoration:none;z-index:2;padding:8px 0;transition:opacity .6s}
+.on.quiet #who{opacity:0}
+@keyframes bar{to{height:14px}}
+#ride{object-position:85% 50%}
+/* a tall phone: nothing is cut off, the name least of all; above and below the picture runs out into its own light */
+@media (max-aspect-ratio:27/50){#far{display:block}#ride{height:calc(100vw*16/9);bottom:auto;top:calc((100vh - 100vw*16/9)*.6);top:calc((100dvh - 100vw*16/9)*.6);-webkit-mask-image:linear-gradient(transparent,#000 11%,#000 93%,transparent);mask-image:linear-gradient(transparent,#000 11%,#000 93%,transparent)}}
+/* a computer screen is wide, the ride is tall: it stands in the middle, its own light fills the sides */
+@media (min-aspect-ratio:3/4){#far{display:block}#ride{width:calc(100vh*9/16);left:calc((100vw - 100vh*9/16)/2);right:auto;object-position:50% 50%;-webkit-mask-image:linear-gradient(90deg,transparent,#000 7%,#000 95%,transparent);mask-image:linear-gradient(90deg,transparent,#000 7%,#000 95%,transparent)}}
+@media (prefers-reduced-motion:reduce){.on #sound b{animation:none;height:10px}}
+</style>
+</head>
+<body>
+<h1 style="position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0">ADRIANPEÑA</h1>
+<canvas id="far" width="36" height="64" aria-hidden="true"></canvas>
+<video id="ride" src="ride.mp4" poster="first.jpg" muted autoplay loop playsinline disablepictureinpicture preload="auto" aria-label="A dark rider on a motorcycle races through a night city. The name ADRIANPEÑA stands on a truck and in the windows of a tower."></video>
+<button id="sound" type="button" aria-pressed="false" aria-label="Turn the music on"><span><i><b></b><b></b><b></b></i><em id="word" style="font-style:normal">Tap for sound</em></span></button>
+<a id="who" href="credits.txt">Credits</a>
+<script>
+{
+// The picture is three bars of the song long, so the city always changes on a beat.
+const LOOP = 5.5390580524, FROM = 11.9912, SONG = 29.541625, LEAD = .5;   // seconds: one round of the picture, song time of its first frame, one round of the song, extra at the front of the file
+const ride = document.getElementById('ride'), root = document.documentElement, word = document.getElementById('word'), btn = document.getElementById('sound');
+let ctx, gain, data, t0 = 0, on = false, hush;
+
+const start = () => ride.play().catch(() => {});
+start(); document.addEventListener('visibilitychange', () => { if (!document.hidden) start(); });
+addEventListener('pointerdown', start, { once: true });
+
+// the light at the sides on wide screens: a tiny copy of the picture, blurred
+const far = document.getElementById('far'), pen = far.getContext('2d');
+setInterval(() => { if (!document.hidden && ride.readyState > 1 && getComputedStyle(far).display !== 'none') pen.drawImage(ride, 0, 0, 36, 64); }, 60);
+
+async function begin() {
+  ctx = new (window.AudioContext || window.webkitAudioContext)(); ctx.resume();
+  gain = ctx.createGain(); gain.gain.value = 0; gain.connect(ctx.destination);
+  word.textContent = 'Loading';
+  const raw = await (await fetch('ride.mp3')).arrayBuffer();
+  data = await new Promise((ok, no) => ctx.decodeAudioData(raw, ok, no));
+  const src = ctx.createBufferSource(); src.buffer = data; src.loop = true; src.loopStart = .25; src.loopEnd = .25 + SONG; src.connect(gain);
+  // the earliest place in the song that fits what is on screen right now
+  const at = ((ride.currentTime + FROM) % LOOP + LOOP) % LOOP;
+  src.start(0, LEAD + at); t0 = ctx.currentTime - at;
+  setInterval(follow, 400);
+}
+// the song is the clock: the picture is sped up or held back a hair to stay on it
+function follow() {
+  if (!on || ctx.state !== 'running' || document.hidden) { ride.playbackRate = 1; return; }
+  const want = ((ctx.currentTime - (ctx.outputLatency || ctx.baseLatency || 0) - t0 - FROM) % LOOP + LOOP) % LOOP;
+  let off = want - ride.currentTime; if (off > LOOP / 2) off -= LOOP; if (off < -LOOP / 2) off += LOOP;
+  if (Math.abs(off) > .5) { ride.currentTime = want; ride.playbackRate = 1; }
+  else ride.playbackRate = Math.abs(off) < .025 ? 1 : 1 + Math.max(-.08, Math.min(.08, off * .6));
+  root.dataset.off = off.toFixed(3);
+}
+btn.addEventListener('click', async () => {
+  on = !on; start();
+  try { if (on && !ctx) await begin(); }
+  catch (e) { on = false; ctx = undefined; word.textContent = 'No sound here'; return; }
+  gain.gain.cancelScheduledValues(ctx.currentTime); gain.gain.setTargetAtTime(on ? .9 : 0, ctx.currentTime, .08); if (on) ctx.resume();
+  root.classList.toggle('on', on); btn.setAttribute('aria-pressed', on); btn.setAttribute('aria-label', on ? 'Turn the music off' : 'Turn the music on'); word.textContent = on ? 'Sound on' : 'Tap for sound';
+  root.classList.remove('quiet'); clearTimeout(hush); if (on) hush = setTimeout(() => root.classList.add('quiet'), 2200);
+});
+}
+</script>
+</body>
+</html>

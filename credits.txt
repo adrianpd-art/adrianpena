@@ -1,0 +1,7 @@
+Credits
+Motorcycle: "Cyberpunk kawasaki ninja" by SoftNote, https://sketchfab.com/3d-models/cyberpunk-kawasaki-ninja-7be872db8c644346a13e67808dfaee3e, CC BY 4.0, changed
+Rider: "The Silverbullet Rider (rigged)" by tegnemaskin, https://sketchfab.com/3d-models/the-silverbullet-rider-rigged-c7f582f4de5d4894a5159aa22bbee790, CC BY 4.0, changed
+Truck: "Truck" by roy.gearloft.in, https://sketchfab.com/3d-models/eda924f23ba04cd5b1e5160abf2320fa, CC BY 4.0, changed
+Cars: "Car" by uwcol, https://sketchfab.com/3d-models/c7db4282e5a44111b6bf46c4ea2af167, CC BY 4.0, changed
+House fronts and asphalt: ambientCG.com, CC0
+Licence text: https://creativecommons.org/licenses/by/4.0/
